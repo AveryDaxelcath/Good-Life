@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Avery's Good Life</title>
+<meta name="claude:search" content="Prototype d'un jeu de vie en pixel art pour iPad : un avatar, des niveaux, des quêtes à valider, des pièces et un . Quatre thèmes saisonniers et quatre tenues. Ressemble à un RPG portable rétro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Good Life"><meta name="theme-color" content="#dcebf7">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dcebf7;--panel:#f8fcff;--ink:#1d2b4f;--soft:#5a6b8c;--accent:#3f6fb5;--accent2:#a9d4ee;--line:#1d2b4f;--shadow:#8fa9c9}
+[data-s=spring]{--bg:#fbe4ec;--panel:#fffaf5;--ink:#5a2942;--soft:#8d5a72;--accent:#c4517e;--accent2:#f6b9cd;--line:#5a2942;--shadow:#dca0b5}
+[data-s=summer]{--bg:#c9f1ee;--panel:#fffdf0;--ink:#123f4a;--soft:#3f6f78;--accent:#d9503f;--accent2:#ffd54a;--line:#123f4a;--shadow:#6fc3bf}
+[data-s=autumn]{--bg:#f3dcc0;--panel:#fff6e8;--ink:#4a1f16;--soft:#7d4a35;--accent:#9c2f2a;--accent2:#e58a35;--line:#4a1f16;--shadow:#b98256}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;transition:background .6s;-webkit-tap-highlight-color:transparent}
+h1,h2,.px,button{font-family:"Pixelify Sans",ui-monospace,monospace}
+button{font-size:16px;color:var(--ink);background:var(--panel);border:3px solid var(--line);box-shadow:3px 3px 0 var(--shadow);padding:8px 12px;min-height:44px;cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:none}button.main{background:var(--accent);color:#fff}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+</style></head><body data-s="winter">
+<style>
+.wrap{max-width:1100px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:28px}header p{margin:0;color:var(--soft)}
+.demo{font-size:13px;color:var(--soft);margin:8px 0}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.card{background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 var(--shadow);padding:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:20px}
+#scene{width:100%;display:block;border:3px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bar{height:14px;border:2px solid var(--line);background:#fff}.bar i{display:block;height:100%;background:var(--accent);transition:width .5s}
+.coin{display:inline-block;width:14px;height:14px;background:#ffc93c;border:2px solid #8a5a00;box-shadow:inset -3px -3px 0 #e09a12;vertical-align:-1px}
+.skill{display:grid;grid-template-columns:32px 1fr;gap:10px;margin:9px 0;align-items:center}.skill canvas{width:32px;height:32px}
+.q{display:flex;gap:10px;align-items:center;border-bottom:2px dashed var(--accent2);padding:9px 0}.q div{flex:1;min-width:0}.q small{color:var(--soft);display:block}
+.q.done b{text-decoration:line-through;opacity:.6}
+.fin{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fin div{border:2px solid var(--line);padding:6px 8px}.fin b{display:block;font-size:20px}
+.light{background:#2f9e56;color:#fff;padding:3px 10px;border:2px solid var(--line)}
+</style>
+<div class="wrap">
+<header><div><h1>AVERY'S GOOD LIFE</h1><p>Time to change.</p></div><button id="custom">Personnaliser</button></header>
+<div id="install" class="demo" hidden><b>Avant de saisir quoi que ce soit :</b> touche Partager puis « Sur l’écran d’accueil », et ouvre l’app depuis son icône.</div><div id="warn" role="alert" hidden style="border:3px solid #b3261e;background:#fff;color:#b3261e;padding:10px;margin-bottom:12px"></div>
+<p id="remind" hidden style="border:3px solid var(--line);background:var(--panel);padding:10px">Petit rappel : pense à sauvegarder. <button id="export">Exporter</button></p>
+<main id="home" class="grid">
+<section class="card" data-b="Character"><h2>Character</h2><canvas id="scene" width="144" height="92" aria-label="Avery dans son décor saisonnier"></canvas>
+<div class="row" style="margin:10px 0 4px"><b class="px"><span id="pname">Avery</span> · Niv. <span id="lvl"></span></b><span class="px"><i class="coin"></i> <span id="coins"></span></span></div>
+<div class="bar"><i id="xpbar"></i></div><small id="xptxt"></small></section>
+<section class="card" data-b="Today's Quests"><h2>Today's Quests</h2><div class="bar"><i id="daybar"></i></div><small id="daytxt"></small><div id="quests"></div></section>
+<section class="card" data-b="Skills"><h2>Skills</h2><div id="skills"></div></section>
+<section class="card" data-b="Daily Quest"><h2>Daily Quest</h2><div id="daily"></div></section>
+<section class="card" data-b="Real Life Budget"></section>
+<section class="card" data-b="Upcoming"><h2>Upcoming</h2><div class="q"><div><b>Point sur les projets</b><small>Objectif de la semaine · exemple</small></div></div><div class="q"><div><b>Préparer les entretiens</b><small>Mission importante · exemple</small></div></div><div class="q"><div><b>Bilan financier du mois</b><small>Fin de mois · exemple</small></div></div></section>
+</main>
+<main id="character" hidden class="grid">
+<section class="card wide"><h2>La garde-robe d'Avery</h2><div id="wardrobe"></div></section>
+<section class="card wide"><h2>Animations</h2><div id="anims"></div><p class="demo">Touche un bouton : l'animation se joue ci-dessous.</p><canvas id="stage" width="144" height="92" style="width:100%;max-width:560px;display:block;border:3px solid var(--line)"></canvas></section>
+<section class="card wide"><h2>Sauvegarde</h2><p id="saveinfo"></p><button class="main" data-export>Exporter</button> <button id="import">Restaurer un fichier</button> <button id="reset">Effacer toutes les données</button><input type="file" id="file" accept=".json,application/json" hidden></section>
+<section class="card wide"><h2>Profil</h2><p><button data-cal="name">Changer le nom</button></p></section>
+<section class="card wide"><h2>Historique</h2><div id="log"></div></section>
+<section class="card wide"><h2>Aperçu des saisons</h2><div id="seasons"></div></section>
+</main>
+<main id="quests-page" hidden><p><button class="main" data-do="new-once">+ Mission ponctuelle</button> <button class="main" data-do="new-long">+ Mission long terme</button> <select id="filter" aria-label="Filtrer par catégorie"></select></p><div id="mlist" class="grid" style="align-items:start"></div></main>
+<main id="shop-page" hidden><div class="row" style="flex-wrap:wrap;margin-bottom:14px"><button class="main" data-do="new-reward">+ Récompense</button><span class="px">Solde : <i class="coin"></i> <span id="balance"></span></span><button data-do="rate">1 € = <span id="rate"></span> pièces</button></div><div id="rlist" class="grid" style="align-items:start"></div></main>
+<main id="progress-page" hidden class="grid" style="align-items:start"></main>
+<main id="finance-page" hidden class="grid" style="align-items:start"></main>
+<main id="calendar-page" hidden class="grid" style="align-items:start"></main>
+<main id="soon" hidden><section class="card"><h2 id="soonT"></h2><p id="soonP"></p></section></main>
+</div>
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:4px solid var(--line)}
+nav button{flex:1;padding:6px 0;font-size:14px;min-width:0}nav button[aria-current=page]{background:var(--accent);color:#fff}
+dialog label{display:block;margin:8px 0}dialog input:not([type=checkbox]),dialog select,dialog textarea{display:block;width:100%;font:16px system-ui;padding:8px;border:2px solid var(--line);min-height:40px;background:#fff;color:#222}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}.day{padding:4px 0;min-width:0;line-height:1.2}.day.out{opacity:.4}.day.now{outline:3px solid var(--accent2);outline-offset:1px}.stat{display:grid;grid-template-columns:64px 1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:14px}.sub{display:block;padding:6px 0}#filter{font:16px system-ui;min-height:44px;border:3px solid var(--line)}summary{padding:12px 0;cursor:pointer;font-weight:700}#quests select,#quests [data-do=edit]{display:none}.q select{font:15px system-ui;min-height:44px;border:2px solid var(--line);background:#fff;color:#222}.q button{margin-top:6px}button:disabled{opacity:.45;box-shadow:none}
+fieldset{border:2px solid var(--line);margin:8px 0}dialog{max-height:90vh;overflow:auto;border:4px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:8px 8px 0 var(--shadow);max-width:360px;width:90%}dialog::backdrop{background:#0008}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;display:none;width:max-content;max-width:92%;text-align:center}
+#flash{position:fixed;inset:0;background:var(--accent2);pointer-events:none;opacity:0;transition:opacity .4s}
+</style>
+<nav id="nav"></nav><dialog id="dlg"></dialog><div id="toast" class="px" role="status"></div><div id="flash"></div>
+<script type="module">
+import * as E from "./engine.js";
+import * as store from "./store.js";
+import * as F from "./features.js";
+import * as Fin from "./finance.js";
+import * as Cal from "./calendar.js";
+const $=s=>document.querySelector(s),need=E.need;
+const SEAS={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
+const m=new Date().getMonth();let season=m>=2&&m<5?'spring':m>=5&&m<8?'summer':m>=8&&m<11?'autumn':'winter';
+/* ---------- sprite ---------- */
+function sprite(sn,p={}){
+ const W=48,H=64,g=Array.from({length:H},()=>Array(W).fill(null));
+ const P=(x,y,c)=>{x|=0;y|=0;if(x>=0&&x<W&&y>=0&&y<H)g[y][x]=c};
+ const R=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,c)};
+ const E=(cx,cy,rx,ry,c,a=0,b=H)=>{for(let y=a;y<=b;y++)for(let x=0;x<W;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)P(x,y,c)};
+ const skin='#f0cfa8',skinD='#d9ab85',hair='#4a2a1d',hairH='#8a3f26',hairL='#b0582f';
+ const b=p.bob||0,step=p.step||0,up=p.up;
+ /* hair behind */
+ E(24,19+b,14,13,hair);R(10,19+b,28,19,hair);R(11,38+b,8,2,hair);R(29,38+b,8,2,hair);R(12,26+b,2,11,hairH);R(34,24+b,2,12,hairH);
+ /* legs */
+ const legs=[[19,step===1?-2:0],[26,step===2?-2:0]];
+ for(const[x,d]of legs){
+  R(x,46+b,4,13-b+d,skin);R(x+3,46+b,1,13-b+d,skinD);
+  if(sn==='winter'){R(x-1,45+b,6,9-b+d,'#4d74a8');R(x+3,46+b,1,7,'#3a5a86');
+    const bx=x<24?x-2:x;R(bx,53+d,6,8,'#e9eef7');R(bx,55+d,6,1,'#8ea0c0');R(bx,57+d,6,1,'#8ea0c0');R(bx,60+d,6,2,'#56648a');}
+  if(sn==='autumn'){R(x,54+d,4,5,'#f4ead8');R(x-1,58+d,6,4,'#5a1c1c');R(x,58+d,4,1,skin);R(x-1,59+d,6,1,'#8c3030');P(x+1,59+d,'#e8c66a');}
+  if(sn==='spring'){R(x-1,60+d,6,2,'#a96b45');R(x,57+d,4,1,'#c4517e');R(x+1,58+d,1,2,'#c4517e');}
+  if(sn==='summer'){R(x-1,60+d,6,2,'#1fa7a0');P(x+1,59+d,'#ff6f59');P(x+2,58+d,'#ff6f59');P(x,58+d,'#ff6f59');}
+ }
+ /* torso */
+ const T=34+b;R(22,31+b,4,4,skinD);
+ if(sn==='spring'){R(18,T,12,9,'#ef86ab');for(let i=0;i<10;i++)R(18-(i>>1),T+9+i,12+(i>>1)*2,1,i>7?'#d9678f':'#ef86ab');R(18,T+8,12,2,'#fff0e6');R(21,T,6,2,skin);for(const[x,y]of[[17,48],[24,50],[29,47],[21,45],[27,40],[20,38]])P(x,y+b,'#ffe3ec');}
+ if(sn==='summer'){R(18,T,12,12,'#ff6f59');R(20,T,8,3,skin);R(19,T,1,3,'#ff6f59');R(28,T,1,3,'#ff6f59');R(18,T+5,12,1,'#ffd54a');R(18,T+7,12,1,'#ffd54a');R(18,T+11,12,4,'#2f7fb8');R(18,T+14,5,4,'#2f7fb8');R(25,T+14,5,4,'#2f7fb8');R(18,T+11,12,1,'#1f5c8a');}
+ if(sn==='autumn'){R(18,T,12,12,'#d2701f');R(18,T+10,12,2,'#a9541a');R(21,T,6,2,'#fff8ee');P(20,T,'#fff8ee');P(27,T,'#fff8ee');R(23,T+2,2,2,'#fff8ee');for(let i=0;i<8;i++){const w=12+(i>>1)*2,x0=24-w/2;for(let x=0;x<w;x++)P(x0+x,T+12+i,x%3===0?'#5e1a24':'#8c2b33')}}
+ if(sn==='winter'){R(16,T,16,13,'#b9d8f0');R(16,T+11,16,2,'#86aed0');for(let x=18;x<31;x+=3){P(x,T+7,'#fff');P(x+1,T+8,'#fff')}R(18,T+13,12,2,'#4d74a8');R(23,T+15,2,4,'#3a5a86')}
+ /* arms */
+ const sl={spring:['#ef86ab',4],summer:[null,0],autumn:['#d2701f',11],winter:['#b9d8f0',11]}[sn],wide=sn==='winter';
+ for(const s of[0,1]){const x=s?(wide?32:30):(wide?12:14),sw=step&&!up?((step===1)===!s?-1:1):0;
+  if(up){const dir=s?1:-1;for(let i=0;i<12;i++){const xx=x+dir*(i>>1),yy=T+4-i;R(xx,yy,4,1,i<sl[1]-2?sl[0]:skin)}R(x+dir*6,T-11,4,4,skin)}
+  else{R(x,T+1+sw,4,12,skin);R(s?x+3:x,T+1+sw,1,12,skinD);if(sl[1]){R(x,T+1+sw,4,sl[1],sl[0]);R(s?x:x+3,T+3+sw,1,sl[1]-2,sn==='winter'?'#86aed0':sn==='autumn'?'#a9541a':'#d9678f')}R(x,T+13+sw,4,3,skin)}}
+ /* head */
+ E(24,21+b,11,11.5,skin);R(16,30+b,16,1,skin);
+ /* fringe and side locks */
+ E(24,16+b,13,10,hair,0,16+b);R(12,16+b,14,2,hair);R(12,18+b,8,1,hair);R(12,19+b,4,1,hair);R(31,16+b,6,3,hair);
+ R(11,17+b,4,19,hair);R(33,17+b,4,19,hair);R(12,36+b,2,2,hair);R(34,36+b,2,2,hair);
+ R(13,19+b,1,14,hairH);R(35,21+b,1,12,hairH);R(17,10+b,7,1,hairL);R(15,11+b,4,1,hairL);R(14,12+b,2,3,hairH);R(26,9+b,5,1,hairH);R(28,11+b,5,1,hairH);R(20,13+b,8,1,hairH);
+ /* face */
+ for(const x of[17,28]){R(x,21+b,3,1,hairH);
+  if(p.blink){R(x,26+b,3,1,'#4a2a1d')}else{R(x,23+b,3,5,'#4a2a1d');R(x,25+b,3,2,'#9a7a2e');P(x+1,25+b,'#2b180f');P(x,23+b,'#fff');P(x+2,26+b,'#c2a24a')}}
+ R(16,28+b,2,1,'#ee9d92');R(30,28+b,2,1,'#ee9d92');
+ if(up){R(22,29+b,4,2,'#8c2f34');R(23,30+b,2,1,'#e9787a')}else{R(22,30+b,4,1,'#b0555a')}
+ if(sn==='spring'){for(const[dx,dy]of[[0,-1],[-1,0],[1,0],[0,1]])P(33+dx,14+b+dy,'#ff9fc2');P(33,14+b,'#ffd54a')}
+ if(sn==='winter'){E(24,15+b,14,12,'#5d7fc4',0,15+b);R(10,14+b,28,4,'#e9eef7');for(let x=11;x<37;x+=3)R(x,14+b,1,4,'#a9b9da');E(24,3+b,4,3.5,'#fff');
+  R(15,33+b,18,5,'#3f5fa8');R(17,35+b,14,1,'#e9eef7');R(27,36+b,5,10,'#3f5fa8');R(27,39+b,5,1,'#e9eef7');for(let x=27;x<32;x+=2)R(x,46+b,1,2,'#3f5fa8')}
+ /* outline */
+ const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let col=g[y][x];if(!col&&(g[y-1]?.[x]||g[y+1]?.[x]||g[y][x-1]||g[y][x+1]))col='#2a1a26';if(col){k.fillStyle=col;k.fillRect(x,y,1,1)}}
+ return c;
+}
+/* ---------- scene ---------- */
+const SC={spring:{sky:['#bfe3f7','#d9effa','#fde8f0'],hill:'#a9d68b',g:'#7fbf6a',g2:'#66a857',leaf:['#f7a8c4','#ffd0df'],part:'#ff9fc2'},
+summer:{sky:['#4fc3e8','#86daec','#c9f1ee'],hill:'#f3d98a',g:'#f7e3a0',g2:'#e0c270',leaf:['#27a060','#54c878'],part:'#fff6b0'},
+autumn:{sky:['#f0b27a','#f6cf98','#fbe6bd'],hill:'#c2702e',g:'#a8652c',g2:'#8a4d22',leaf:['#b83a26','#e07b24'],part:'#d9531e'},
+winter:{sky:['#31497d','#50709f','#8fb0d0'],hill:'#cfe0f0',g:'#f4f8ff',g2:'#c9d9ee',leaf:['#2f5b6b','#417486'],part:'#fff'}};
+function scene(cv,sn,t,pose){
+ const k=cv.getContext('2d'),s=SC[sn],R=(x,y,w,h,c)=>{k.fillStyle=c;k.fillRect(x|0,y|0,w,h)};
+ s.sky.forEach((c,i)=>R(0,i*24,144,24,c));
+ if(sn==='summer'){R(112,8,14,18,'#ffd54a');R(110,10,18,14,'#ffd54a');R(0,58,144,14,'#1fa7a0');for(let i=0;i<8;i++)R((i*23+(t>>3))%144,61+i%3*3,6,1,'#c9f1ee')}
+ if(sn==='winter'){R(116,8,10,12,'#eef3ff');R(114,10,14,8,'#eef3ff');for(const[x,y]of[[10,8],[40,16],[60,5],[96,22],[135,30]])R(x,y,1,1,'#fff')}
+ if(sn!=='summer')for(let x=0;x<144;x++)R(x,58+Math.round(Math.sin(x/17)*5),1,20,s.hill);
+ R(0,72,144,20,s.g);R(0,72,144,2,s.g2);for(let i=0;i<22;i++)R((i*37)%144,76+(i*7)%15,3,1,s.g2);
+ /* tree */
+ if(sn==='summer'){for(let i=0;i<10;i++)R(20+(i>>2),68-i*4,5,4,i%2?'#8a5a32':'#a8743f');for(const d of[-1,1])for(let i=0;i<16;i++){R(23+d*i,30+((i*i)>>4),3,3,s.leaf[0]);R(23+d*i,27+((i*i)>>5),3,2,s.leaf[1])}}
+ else if(sn==='winter'){R(20,66,6,8,'#5a3a2a');for(let j=0;j<3;j++)for(let i=0;i<14;i++){const w=4+i*2+j*3;R(23-w/2,28+j*12+i,w,1,i<3?'#eef5ff':s.leaf[j%2])}}
+ else{R(20,46,7,28,'#7a4a30');for(const[x,y,w,h,c]of[[6,30,36,18,0],[10,24,26,28,0],[14,28,14,10,1],[29,36,9,7,1],[9,40,8,6,1]])R(x,y,w,h,s.leaf[c])}
+ /* snowman, flowers or pumpkin */
+ if(sn==='winter'){R(114,68,14,10,'#fff');R(117,60,8,8,'#fff');R(119,62,1,1,'#222');R(122,62,1,1,'#222');R(121,64,4,1,'#e07b24');R(117,68,8,2,'#c4414a')}
+ if(sn==='spring')for(let i=0;i<9;i++){const x=(i*29+44)%144,y=78+i%3*4;R(x,y,3,3,'#ff9fc2');R(x+1,y+1,1,1,'#ffd54a')}
+ if(sn==='autumn'){R(112,70,16,10,'#e0701a');R(116,70,2,10,'#b8520f');R(122,70,2,10,'#b8520f');R(119,66,2,4,'#4d6b2a')}
+ if(sn==='summer'){R(116,54,2,26,'#eee');for(let i=0;i<7;i++)R(116-i*2,48+i,4+i*4,2,i%2?'#fff':'#ff6f59')}
+ /* avatar */
+ let p={bob:(t%20)>10?1:0,blink:t%34<2},dy=0,dx=0;
+ if(pose==='walk'){p={step:1+((t>>2)&1),bob:0};dx=Math.round(Math.sin(t/14)*26)}
+ if(pose==='rest')p={blink:true,bob:(t%30)>15?1:0};
+ if(pose==='party'||pose==='reward'){p={up:true};dy=pose==='party'?-Math.abs(Math.round(Math.sin(t/3)*7)):0}
+ R(58+dx,83,28,3,'#0002');k.drawImage(sprite(sn,p),48+dx,23+dy);
+ if(pose==='rest'){k.fillStyle='#fff';k.font='bold 9px monospace';k.fillText('z',94,34-(t%10));k.fillText('Z',101,26-(t%10))}
+ const n=pose==='party'?30:sn==='summer'?6:18;
+ for(let i=0;i<n;i++){const x=(i*47+(sn==='winter'?0:t>>1)+Math.sin((t+i*9)/9)*4)%144,y=(i*31+t*(pose==='party'?3:1))%92;
+  R(x,y,sn==='winter'||sn==='summer'?1:2,sn==='autumn'?2:1,pose==='party'?['#ffd54a','#ff6f9f','#4fc3e8','#fff'][i%4]:s.part)}
+ if(pose==='reward')for(let i=0;i<6;i++){const x=34+i*14,y=(t*4+i*13)%60;R(x,y,5,7,'#8a5a00');R(x+1,y+1,3,5,'#ffc93c')}
+}
+/* ---------- data ---------- */
+const SK=[['Home & Lifestyle',3,60,['...11...','..1111..','.111111.','11111111','.1....1.','.1.11.1.','.1.11.1.','.111111.']],
+['Career & Education',4,20,['...11...','.111111.','11111111','.111111.','..1111.1','..1111.1','.......1','......11']],
+['Arts & Creativity',5,110,['...11111','...11111','...1...1','...1...1','...1...1','.111.111','11111111','.11..11.']],
+['Health & Fitness',3,90,['.11..11.','11111111','11111111','11111111','.111111.','..1111..','...11...','........']],
+['Life Management',2,45,['.111111.','.1....1.','.1.111.1','.1....1.','.1.111.1','.1....1.','.1.111.1','.111111.']],
+['Personal Projects',2,100,['...11...','...11...','11111111','.111111.','..1111..','.111111.','.11..11.','11....11']]].map(a=>({n:a[0],l:a[1],x:a[2],i:a[3]}));
+let S=E.emptyState(),ready=false;
+let pose='idle',poseEnd=0,sp='idle';
+function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
+function ask(html,yes){const d=$('#dlg');d.innerHTML=html+'<div class="row" style="margin-top:14px"><button id="no">Retour</button><button class="main" id="yes">Valider</button></div>';d.showModal();$('#no').onclick=()=>d.close();$('#yes').onclick=()=>{d.close();yes()}}
+function play(p){pose=p;poseEnd=T+28}
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+let renderFeatures=()=>{},renderFinance=()=>{},renderCalendar=()=>{};
+function render(){
+ renderFeatures();renderFinance();renderCalendar();
+ const c=E.levelFrom(E.charXp(S));
+ $('#lvl').textContent=c.level;$('#coins').textContent=E.balance(S);$('#xpbar').style.width=100*c.x/c.need+'%';$('#xptxt').textContent=c.x+' / '+c.need+' XP';
+ SK.forEach((s,i)=>{const e=$('#skills').children[i],l=E.levelFrom(E.catXp(S,E.CATS[i]));e.querySelector('b').textContent='Niv. '+l.level;e.querySelector('i').style.width=100*l.x/l.need+'%';e.querySelector('small').textContent=l.x+' / '+l.need+' XP'});
+ const lines=[...S.xp.map(e=>({...e,u:'XP'})),...S.coins.map(e=>({...e,u:'pièces'}))].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,15);
+ $('#log').replaceChildren(...(lines.length?lines.map(e=>el('div',`${new Date(e.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · ${e.title} · ${e.amount>0?'+':''}${e.amount} ${e.u}`)):[el('p','Aucune ligne pour le moment. Valide une quête pour commencer.')]));
+ $('#saveinfo').textContent=S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR')+'.':'Aucun export pour le moment.';
+}
+$('#skills').innerHTML=SK.map(s=>`<div class="skill"><canvas width="8" height="8"></canvas><div><div class="row"><span>${s.n}</span><b class="px"></b></div><div class="bar"><i></i></div><small></small></div></div>`).join('');
+function icons(){const col=getComputedStyle(document.body).getPropertyValue('--accent');document.querySelectorAll('.skill canvas').forEach((c,j)=>{const k=c.getContext('2d');k.clearRect(0,0,8,8);k.fillStyle=col;SK[j].i.forEach((r,y)=>[...r].forEach((v,x)=>v==='1'&&k.fillRect(x,y,1,1)))})}
+let downloads=null;
+window.claude?.use?.('downloads').then(d=>downloads=d);
+async function act(fn,then,backup){
+ if(!ready)return toast('Sauvegarde indisponible : rien n\'a été modifié');
+ try{const r=await store.update(fn,backup);S=r.ok?r.state:await store.read();if(r.ok)then?.(r);else toast('Déjà enregistré');render()}
+ catch(e){toast('Non enregistré : '+e.message)}
+}
+async function exportData(){
+ const data=E.toBackup(S),filename=`avery-sauvegarde-${E.localDay()}.json`;
+ try{
+  const file=new File([data],filename,{type:'application/json'});
+  if(!downloads&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
+  else if(downloads)await downloads.save({filename,data});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}
+ }catch(e){return toast('Export non effectué')}
+ act(s=>({ok:true,state:{...s,lastExport:new Date().toISOString()}}));
+}
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const next=E.fromBackup(await f.text());
+  ask(`<h2>Restaurer ?</h2><p>Les données actuelles seront remplacées par celles du fichier : niveau ${E.levelFrom(E.charXp(next)).level}, ${E.balance(next)} pièces.</p>`,()=>act(()=>({ok:true,state:next}),()=>toast('Sauvegarde restaurée'),true))
+ }catch(err){toast(err.message)}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='export'||b.dataset.export!==undefined)exportData();
+ if(b.id==='import')$('#file').click();
+ if(b.id==='reset')ask('<h2>Effacer ?</h2><p>Progression, récompenses et finances seront remises à zéro, et les missions reviendront à la liste de départ. Pense à exporter avant si tu veux la garder.</p>',()=>act(()=>({ok:true,state:E.emptyState()}),()=>toast('Données effacées'),true));
+});
+/* ---------- navigation, seasons, blocks ---------- */
+const soon={};
+$('#nav').innerHTML=['Home','Quests','Calendar','Progress','Shop','Character'].map(n=>`<button data-v="${n}" ${n==='Home'?'aria-current="page"':''}>${n}</button>`).join('');
+$('#nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;for(const b of $('#nav').children)b.toggleAttribute('aria-current',false),b===e.target&&b.setAttribute('aria-current','page');$('#home').hidden=v!=='Home';$('#character').hidden=v!=='Character';$('#soon').hidden=!soon[v];$('#quests-page').hidden=v!=='Quests';$('#shop-page').hidden=v!=='Shop';$('#progress-page').hidden=v!=='Progress';$('#finance-page').hidden=true;$('#calendar-page').hidden=v!=='Calendar';if(soon[v]){$('#soonT').textContent=v;$('#soonP').textContent=soon[v]}$('#custom').hidden=v!=='Home';scrollTo(0,0)};
+function setSeason(s){season=s;document.body.dataset.s=s;icons();for(const b of $('#seasons').children)b.className=b.dataset.s===s?'main':''}
+$('#seasons').innerHTML=Object.entries(SEAS).map(([k,v])=>`<button data-s="${k}">${v}</button> `).join('');
+$('#seasons').onclick=e=>{const s=e.target.dataset.s;if(!s)return;$('#flash').style.opacity=.9;setTimeout(()=>{setSeason(s);$('#flash').style.opacity=0},400)};
+$('#wardrobe').style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';
+for(const[k,v]of Object.entries(SEAS)){const f=document.createElement('figure');f.style.cssText='margin:0;text-align:center';const c=sprite(k);c.style.cssText='width:100%;max-width:192px';c.setAttribute('aria-label','Tenue '+v);f.append(c);f.insertAdjacentHTML('beforeend',`<figcaption class="px">${v}</figcaption>`);$('#wardrobe').append(f)}
+$('#anims').innerHTML=[['idle','Debout'],['walk','Marche'],['rest','Repos'],['party','Niveau'],['reward','Récompense']].map(a=>`<button data-a="${a[0]}">${a[1]}</button> `).join('');
+$('#anims').onclick=e=>{if(e.target.dataset.a)sp=e.target.dataset.a};
+let hidden=[];try{hidden=JSON.parse(localStorage.getItem('agl-hidden'))||[]}catch(e){}
+function blocks(){document.querySelectorAll('[data-b]').forEach(s=>s.hidden=hidden.includes(s.dataset.b))}
+$('#custom').onclick=()=>{const d=$('#dlg');d.innerHTML='<h2>Blocs affichés</h2>'+[...document.querySelectorAll('[data-b]')].map(s=>`<label style="display:block;padding:10px 0"><input type="checkbox" value="${s.dataset.b}" ${hidden.includes(s.dataset.b)?'':'checked'}> ${s.dataset.b}</label>`).join('')+'<button class="main" id="ok">Terminé</button>';d.showModal();d.onchange=()=>{hidden=[...d.querySelectorAll('input:not(:checked)')].map(i=>i.value);try{localStorage.setItem('agl-hidden',JSON.stringify(hidden))}catch(e){}blocks()};$('#ok').onclick=()=>d.close()};
+let autoSeason=season,T=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tick(){if(!still)T++;const p=T<poseEnd?pose:'idle';if(!$('#home').hidden)scene($('#scene'),season,T,p);if(!$('#character').hidden)scene($('#stage'),season,T,sp)}
+renderFeatures=F.init({get:()=>S,act,ask,toast,ready:()=>ready,celebrate:celebrate});
+function celebrate(r,xp){play(r.coins?'party':'reward');toast(r.unlocked.length?`${r.unlocked.join(' · ')} ! +${r.coins} pièces`:r.coins?`+${r.coins} pièces`:`+${xp} XP`)}
+function openPage(v){if(v==='Home'){$('#nav [data-v=Home]').click();return}for(const m of document.querySelectorAll('main'))m.hidden=m.id!=='finance-page';$('#custom').hidden=true;scrollTo(0,0)}
+renderFinance=Fin.init({get:()=>S,act,ask,toast,celebrate,open:openPage});
+renderCalendar=Cal.init({get:()=>S,act,ask});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+$('#install').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+setSeason(season);blocks();render();tick();setInterval(tick,110);
+try{S=await store.open();ready=true;navigator.storage?.persist?.()}
+catch(e){$('#warn').hidden=false;$('#warn').textContent='La sauvegarde ne fonctionne pas ici ('+(e?.message||'stockage refusé')+'). Rien ne sera modifié, pour protéger tes données.'}
+render();
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden){const m=new Date().getMonth(),now=m>=2&&m<5?'spring':m>=5&&m<8?'summer':m>=8&&m<11?'autumn':'winter';if(now!==autoSeason){autoSeason=now;$('#flash').style.opacity=.9;setTimeout(()=>{setSeason(now);$('#flash').style.opacity=0},400)}}if(!document.hidden&&ready){S=await store.read();render()}});
+</script></body></html>
